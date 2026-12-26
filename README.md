@@ -13,12 +13,23 @@ Le projet utilise du code, des personnages, des décors, un niveau et des sons o
 - Frappes hautes, moyennes et basses, shurikens, ennemis au corps à corps et à distance.
 - Vie, invulnérabilité temporaire, score, chronomètre, particules et effets sonores synthétisés.
 - Écrans titre, pause, défaite et victoire.
+- Version autonome `ninja-project.html` jouable par double-clic, sans Node.js ni serveur.
 
 ## Ressources artistiques
 
 Le portrait de référence et le sprite du héros sont des visuels originaux fournis par l’auteur du projet. `hero-idle.png` est une version recadrée et réduite d’une frame neutre dérivée du portrait validé, avec fond transparent.
 
-## Lancer le jeu
+## Jouer sans installer Node.js
+
+Le fichier `ninja-project.html` contient déjà le code, les styles et l’image du héros. Il fonctionne hors ligne dans un navigateur récent.
+
+1. Ouvre `ninja-project.html` sur GitHub.
+2. Clique sur l’icône **Download** dans la barre du fichier. Si elle n’apparaît pas, ouvre **Raw** puis enregistre la page avec `Ctrl+S` ou `Cmd+S`.
+3. Double-clique sur le fichier téléchargé pour l’ouvrir dans ton navigateur.
+
+Aucune installation, aucune commande et aucune connexion Internet ne sont nécessaires après le téléchargement. Un clavier est requis pour jouer.
+
+## Lancer avec Node.js (développement)
 
 Prérequis : Node.js 22 ou une version récente équivalente. Aucune dépendance npm n’est nécessaire.
 
@@ -49,12 +60,17 @@ L’objectif est d’atteindre le portail situé à l’extrémité droite de la
 ```bash
 npm test
 npm run check
+npm run build:standalone
 ```
 
-Les tests automatisés couvrent le démarrage, les déplacements, la caméra, les sauts, les frappes, les shurikens, les dégâts, l’invulnérabilité, la pause, la victoire, les chutes, l’indépendance des données de niveau, le format du sprite et la déformation procédurale de l’idle.
+`npm run build:standalone` régénère `ninja-project.html` après une modification des sources. `npm run check` vérifie également que ce fichier est à jour.
+
+Les tests automatisés couvrent le démarrage, les déplacements, la caméra, les sauts, les frappes, les shurikens, les dégâts, l’invulnérabilité, la pause, la victoire, les chutes, l’indépendance des données de niveau, le format du sprite, la déformation procédurale de l’idle et le démarrage de la version autonome sans serveur.
 
 ## Structure
 
+- `ninja-project.html` : version autonome à télécharger et à ouvrir directement.
+- `scripts/build-standalone.js` : générateur de la version autonome, sans dépendance.
 - `src/game.js` : simulation, physique, combats et état de la partie.
 - `src/levels.js` : données du niveau original.
 - `src/renderer.js` : rendu Canvas, sprite du héros, animation procédurale, décors, HUD et particules.
@@ -66,6 +82,7 @@ Les tests automatisés couvrent le démarrage, les déplacements, la caméra, le
 - `src/server.js` : petit serveur statique local, sans dépendance.
 - `test/game.test.js` : tests du moteur avec le runner intégré à Node.js.
 - `test/renderer.test.js` : tests du rendu et de l’animation procédurale.
+- `test/standalone.test.js` : tests de la version autonome hors ligne.
 
 ## Limites actuelles
 
