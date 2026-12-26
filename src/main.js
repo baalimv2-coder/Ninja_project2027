@@ -7,7 +7,20 @@ import { Renderer } from './renderer.js';
 const canvas = document.querySelector('#game');
 const game = new Game(createLevel());
 const input = new Input(window);
-const renderer = new Renderer(canvas);
+const loadImage = (source) => new Promise((resolve, reject) => {
+  const image = new Image();
+  image.addEventListener('load', () => resolve(image), { once: true });
+  image.addEventListener('error', () => reject(new Error(`Impossible de charger ${source}`)), { once: true });
+  image.src = source;
+});
+
+let heroImage = null;
+try {
+  heroImage = await loadImage('./assets/hero-idle.png');
+} catch {
+  heroImage = null;
+}
+const renderer = new Renderer(canvas, { heroImage });
 const sound = new Sound();
 let previousTime = performance.now();
 let accumulator = 0;

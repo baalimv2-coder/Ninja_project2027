@@ -1,14 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Game } from '../src/game.js';
 import { createLevel } from '../src/levels.js';
 import { Renderer } from '../src/renderer.js';
 
-const createContext = () => {
+const createContext = (drawImage = () => {}) => {
   const gradient = { addColorStop() {} };
   const target = {
     createLinearGradient: () => gradient,
-    createRadialGradient: () => gradient
+    createRadialGradient: () => gradient,
+    drawImage
   };
   return new Proxy(target, {
     get(object, property) {
@@ -43,4 +45,40 @@ test('le rendu peut dessiner tous les états et les effets sans erreur', () => {
     game.state = state;
     assert.doesNotThrow(() => renderer.render(game, 1 / 60, false));
   }
+});
+
+test('le sprite principal anime le buste sans déplacer les bandes basses', () => {
+  const calls = [];
+  const context = createContext((...args) => calls.push(args));
+  const heroImage = { naturalWidth: 341, naturalHeight: 512 };
+  const renderer = new Renderer({ getContext: () => context }, { heroImage });
+  const game = new Game(createLevel());
+  game.start();
+  game.player.grounded = true;
+  game.player.vx = 0;
+
+  renderer.render(game, 1 / 60, false);
+
+  assert.equal(calls.length, 32);
+  const scaleY = 110 / 512;
+  const bottom = game.player.y + game.player.h;
+  const movingIndex = 12;
+  const movingOffset = calls[movingIndex][6] - (bottom - 110 + movingIndex * 16 * scaleY);
+  assert.ok(Math.abs(movingOffset) > 0.001);
+  const lastIndex = 31;
+  const lastOffset = calls[lastIndex][6] - (bottom - 110 + lastIndex * 16 * scaleY);
+  assert.ok(Math.abs(lastOffset) < 0.000001);
+
+  calls.length = 0;
+  game.player.vx = 200;
+  renderer.render(game, 1 / 60, false);
+  assert.equal(calls.length, 1);
+});
+
+test('le sprite principal est un PNG RGBA aux dimensions attendues', () => {
+  const data = readFileSync(new URL('../assets/hero-idle.png', import.meta.url));
+  assert.equal(data.toString('ascii', 1, 4), 'PNG');
+  assert.equal(data.readUInt32BE(16), 341);
+  assert.equal(data.readUInt32BE(20), 512);
+  assert.equal(data[25], 6);
 });

@@ -24,12 +24,14 @@ const formatTime = (seconds) => {
 };
 
 export class Renderer {
-  constructor(canvas) {
+  constructor(canvas, assets = {}) {
     this.canvas = canvas;
     this.context = canvas.getContext('2d');
+    this.assets = assets;
     this.particles = [];
     this.shake = 0;
     this.flash = 0;
+    this.idleTime = 0;
   }
 
   handleEvents(events) {
@@ -73,6 +75,9 @@ export class Renderer {
   render(game, delta, muted) {
     const context = this.context;
     const dt = Math.min(delta, 0.05);
+    const player = game.player;
+    const idle = game.state === 'playing' && player.grounded && Math.abs(player.vx) < 12 && player.attackTimer <= 0;
+    this.idleTime = idle ? this.idleTime + dt : 0;
     this.shake = Math.max(0, this.shake - dt * 45);
     this.flash = Math.max(0, this.flash - dt);
 
@@ -98,7 +103,7 @@ export class Renderer {
     for (const enemy of game.enemies) {
       if (!enemy.dead || enemy.deathTimer > 0) this.drawEnemy(enemy, game.camera.x);
     }
-    this.drawPlayer(game.player);
+    this.drawPlayer(player, this.idleTime, idle);
     this.drawParticles();
     context.restore();
 
@@ -311,7 +316,7 @@ export class Renderer {
     context.fillText('SORTIE', centerX, exit.y - 18);
   }
 
-  drawPlayer(player) {
+  drawPlayer(player, idleTime = 0, idle = false) {
     const context = this.context;
     const centerX = player.x + player.w / 2;
     const bottom = player.y + player.h;
@@ -319,6 +324,11 @@ export class Renderer {
     context.beginPath();
     context.ellipse(centerX, bottom + 5, player.grounded ? 28 : 18, 7, 0, 0, TAU);
     context.fill();
+
+    if (this.assets.heroImage?.naturalWidth) {
+      this.drawHeroPlayer(player, idleTime, idle, centerX, bottom);
+      return;
+    }
 
     context.save();
     context.translate(centerX, bottom);
@@ -423,6 +433,77 @@ export class Renderer {
       context.lineTo(24, -38);
       context.stroke();
     }
+    context.restore();
+  }
+
+  drawHeroPlayer(player, idleTime, idle, centerX, bottom) {
+    const context = this.context;
+    const image = this.assets.heroImage;
+    const height = 110;
+    const width = height * image.naturalWidth / image.naturalHeight;
+    const scaleY = height / image.naturalHeight;
+    const dx = centerX - width * 0.59;
+    const dy = bottom - height;
+    const attackProgress = player.attackTimer > 0 ? 1 - player.attackTimer / 0.26 : 0;
+    const movement = Math.max(-1, Math.min(1, player.vx / 340));
+    const lean = player.attackTimer > 0
+      ? Math.sin(attackProgress * Math.PI) * 0.12 * player.facing
+      : movement * 0.025 * player.facing;
+
+    context.save();
+    context.translate(centerX, bottom);
+    context.rotate(lean);
+    context.scale(player.facing, 1);
+    context.translate(-centerX, -bottom);
+    if (player.invulnerable > 0 && Math.floor(player.invulnerable * 14) % 2 === 0) context.globalAlpha = 0.4;
+
+    if (idle) {
+      const slices = 32;
+      const sliceHeight = image.naturalHeight / slices;
+      for (let index = 0; index < slices; index += 1) {
+        const sourceY = index * sliceHeight;
+        const normalizedY = (sourceY + sliceHeight / 2) / image.naturalHeight;
+        const weight = normalizedY < 0.6 ? Math.sin(normalizedY / 0.6 * Math.PI) : 0;
+        const bob = Math.sin(idleTime * 2.4) * 2.2 * weight;
+        const sway = Math.sin(idleTime * 1.8 + normalizedY * 5) * 1.8 * weight;
+        context.drawImage(
+          image,
+          0,
+          sourceY,
+          image.naturalWidth,
+          sliceHeight,
+          dx + sway,
+          dy + sourceY * scaleY + bob,
+          width,
+          sliceHeight * scaleY + 0.65
+        );
+      }
+    } else {
+      const bob = player.grounded ? Math.abs(Math.sin(player.runTime)) * 1.5 : 0;
+      context.drawImage(image, dx, dy - bob, width, height);
+    }
+    context.restore();
+
+    if (player.attackTimer > 0) this.drawHeroAttack(player, centerX);
+  }
+
+  drawHeroAttack(player, centerX) {
+    const context = this.context;
+    const progress = 1 - player.attackTimer / 0.26;
+    const attackY = player.y + (player.attackHeight === 'high' ? 6 : player.attackHeight === 'low' ? 66 : 36);
+    context.save();
+    context.translate(centerX + player.facing * 12, attackY);
+    context.scale(player.facing, 1);
+    context.strokeStyle = '#8ff5df55';
+    context.lineWidth = 10;
+    context.beginPath();
+    context.arc(0, 0, 62, -1.1 + progress, 0.25 + progress);
+    context.stroke();
+    context.strokeStyle = '#e9fff8';
+    context.lineWidth = 4;
+    context.beginPath();
+    context.arc(0, 0, 62, -1.1 + progress, 0.25 + progress);
+    context.stroke();
     context.restore();
   }
 

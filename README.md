@@ -8,10 +8,15 @@ Le projet utilise du code, des personnages, des décors, un niveau et des sons o
 
 - Affichage HD 1280 × 720 avec HTML5 Canvas et mise à l’échelle responsive.
 - Niveau original « Vallée des Lanternes » avec plateformes, ravins et caméra de suivi.
-- Personnage et ennemis dessinés vectoriellement par code, sans images externes.
+- Héros issu d’un portrait original, avec idle procédural du buste et du foulard à pieds fixes.
+- Ennemis et décors dessinés vectoriellement par code.
 - Frappes hautes, moyennes et basses, shurikens, ennemis au corps à corps et à distance.
 - Vie, invulnérabilité temporaire, score, chronomètre, particules et effets sonores synthétisés.
 - Écrans titre, pause, défaite et victoire.
+
+## Ressources artistiques
+
+Le portrait de référence et le sprite du héros sont des visuels originaux fournis par l’auteur du projet. `hero-idle.png` est une version recadrée et réduite d’une frame neutre dérivée du portrait validé, avec fond transparent.
 
 ## Lancer le jeu
 
@@ -46,19 +51,22 @@ npm test
 npm run check
 ```
 
-Les tests automatisés couvrent le démarrage, les déplacements, la caméra, les sauts, les frappes, les shurikens, les dégâts, l’invulnérabilité, la pause, la victoire, les chutes et l’indépendance des données de niveau.
+Les tests automatisés couvrent le démarrage, les déplacements, la caméra, les sauts, les frappes, les shurikens, les dégâts, l’invulnérabilité, la pause, la victoire, les chutes, l’indépendance des données de niveau, le format du sprite et la déformation procédurale de l’idle.
 
 ## Structure
 
 - `src/game.js` : simulation, physique, combats et état de la partie.
 - `src/levels.js` : données du niveau original.
-- `src/renderer.js` : rendu Canvas, sprites vectoriels, décors, HUD et particules.
+- `src/renderer.js` : rendu Canvas, sprite du héros, animation procédurale, décors, HUD et particules.
+- `assets/hero-idle.png` : sprite transparent recadré du héros.
+- `assets/hero-reference.jpg` : portrait validé conservé comme référence artistique.
 - `src/input.js` : commandes clavier.
 - `src/audio.js` : effets sonores Web Audio synthétisés.
 - `src/main.js` : boucle à pas de temps fixe et initialisation.
 - `src/server.js` : petit serveur statique local, sans dépendance.
 - `test/game.test.js` : tests du moteur avec le runner intégré à Node.js.
+- `test/renderer.test.js` : tests du rendu et de l’animation procédurale.
 
 ## Limites actuelles
 
-Ce prototype contient un seul niveau et ne propose ni sauvegarde, ni manette, ni version mobile tactile. Ces éléments pourront faire l’objet d’itérations ultérieures.
+Ce prototype contient un seul niveau et ne propose ni sauvegarde, ni manette, ni version mobile tactile. Les animations du héros sont temporairement procédurales à partir d’un portrait unique ; des sprites dédiés devront remplacer cette approximation pour la course et les attaques. Ces éléments pourront faire l’objet d’itérations ultérieures.
