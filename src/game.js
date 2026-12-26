@@ -248,6 +248,8 @@ export class Game {
   }
 
   resolvePlayerAttack() {
+    const progress = 1 - this.player.attackTimer / 0.26;
+    if (progress < 0.25 || progress > 0.75) return;
     const attackBox = this.getAttackBox();
     for (const enemy of this.enemies) {
       if (enemy.dead || this.player.attackHits.has(enemy.id)) continue;

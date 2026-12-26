@@ -4,20 +4,29 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(fileURLToPath(new URL('../', import.meta.url)));
 const moduleNames = ['levels.js', 'game.js', 'audio.js', 'input.js', 'renderer.js', 'main.js'];
+const swordPaths = Array.from({ length: 8 }, (_, index) => `assets/sword/attack-${index + 1}.png`);
 const outputPath = resolve(root, 'ninja-project.html');
-const [template, css, image, ...sources] = await Promise.all([
+const [template, css, image, swordImages, sources] = await Promise.all([
   readFile(resolve(root, 'index.html'), 'utf8'),
   readFile(resolve(root, 'styles.css'), 'utf8'),
   readFile(resolve(root, 'assets/hero-idle.png')),
-  ...moduleNames.map((name) => readFile(resolve(root, 'src', name), 'utf8'))
+  Promise.all(swordPaths.map((path) => readFile(resolve(root, path)))),
+  Promise.all(moduleNames.map((name) => readFile(resolve(root, 'src', name), 'utf8')))
 ]);
 
 const imageUri = `data:image/png;base64,${image.toString('base64')}`;
+const swordUris = swordImages.map((swordImage) => `data:image/png;base64,${swordImage.toString('base64')}`);
 const bundle = sources.map((source, index) => {
   let code = source.replace(/^import .*;\r?\n/gm, '');
   code = code.replace(/^export\s+(?=(?:const|function|class)\b)/gm, '');
   if (moduleNames[index] === 'main.js') {
     code = code.replace("'./assets/hero-idle.png'", `'${imageUri}'`);
+    swordPaths.forEach((path, swordIndex) => {
+      code = code.replace(`'./${path}'`, `'${swordUris[swordIndex]}'`);
+    });
+    if (code.includes("'./assets/")) {
+      throw new Error('Un asset du point d’entrée n’a pas été intégré');
+    }
   }
   if (/^import\s/m.test(code) || /^export\s/m.test(code)) {
     throw new Error(`Module non convergé dans ${moduleNames[index]}`);

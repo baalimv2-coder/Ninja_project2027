@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game } from '../src/game.js';
 import { createLevel } from '../src/levels.js';
-import { getRunPose, Renderer } from '../src/renderer.js';
+import { getRunPose, getSwordFrameIndex, Renderer } from '../src/renderer.js';
 
 const createContext = (drawImage = () => {}, onAlpha = () => {}) => {
   const gradient = { addColorStop() {} };
@@ -134,7 +134,7 @@ test('le fondu transitionne progressivement du portrait vers la course et invers
   assert.equal(renderer.locomotionBlend, 0);
 });
 
-test('le portrait reste actif pour les petits mouvements, les sauts et les attaques', () => {
+test('la locomotion vectorielle reste inactive pour les petits mouvements, les sauts et les attaques', () => {
   const scenarios = [
     { vx: 40, grounded: true, attackTimer: 0 },
     { vx: 200, grounded: false, attackTimer: 0 },
@@ -153,4 +153,51 @@ test('le portrait reste actif pour les petits mouvements, les sauts et les attaq
     assert.equal(renderer.locomotionBlend, 0);
     assert.equal(renderer.runningTime, 0);
   }
+});
+
+test('les hauteurs d’attaque sélectionnent les bonnes plages de frames de sabre', () => {
+  assert.equal(getSwordFrameIndex('high', 0), 0);
+  assert.equal(getSwordFrameIndex('high', 1), 3);
+  assert.equal(getSwordFrameIndex('mid', 0), 2);
+  assert.equal(getSwordFrameIndex('mid', 1), 5);
+  assert.equal(getSwordFrameIndex('low', 0), 4);
+  assert.equal(getSwordFrameIndex('low', 1), 7);
+  assert.equal(getSwordFrameIndex('mid', -1), 2);
+  assert.equal(getSwordFrameIndex('mid', 2), 5);
+});
+
+test('le sprite de sabre correspond à la phase active de l’attaque', () => {
+  const calls = [];
+  const context = createContext((...args) => calls.push(args));
+  const swordImages = Array.from({ length: 8 }, (_, index) => ({
+    naturalWidth: 512,
+    naturalHeight: 512,
+    index
+  }));
+  const renderer = new Renderer({ getContext: () => context }, { swordImages });
+  const game = new Game(createLevel());
+  game.start();
+  game.player.grounded = true;
+  game.player.attackTimer = 0.13;
+  game.player.attackHeight = 'high';
+  renderer.attackBlend = 1;
+
+  renderer.render(game, 1 / 60, false);
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], swordImages[2]);
+});
+
+test('les huit sprites de sabre et leurs ancrages sont valides', () => {
+  for (let index = 1; index <= 8; index += 1) {
+    const data = readFileSync(new URL(`../assets/sword/attack-${index}.png`, import.meta.url));
+    assert.equal(data.toString('ascii', 1, 4), 'PNG');
+    assert.equal(data.readUInt32BE(16), 512);
+    assert.equal(data.readUInt32BE(20), 512);
+    assert.equal(data[25], 6);
+  }
+  const metadata = JSON.parse(readFileSync(new URL('../assets/sword/frames.json', import.meta.url), 'utf8'));
+  assert.equal(metadata.frames.length, 8);
+  assert.equal(metadata.anchor.x, 0.5);
+  assert.ok(metadata.anchor.y > 0 && metadata.anchor.y < 1);
 });

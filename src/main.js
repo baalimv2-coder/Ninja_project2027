@@ -20,7 +20,24 @@ try {
 } catch {
   heroImage = null;
 }
-const renderer = new Renderer(canvas, { heroImage });
+const swordImagePaths = [
+  './assets/sword/attack-1.png',
+  './assets/sword/attack-2.png',
+  './assets/sword/attack-3.png',
+  './assets/sword/attack-4.png',
+  './assets/sword/attack-5.png',
+  './assets/sword/attack-6.png',
+  './assets/sword/attack-7.png',
+  './assets/sword/attack-8.png'
+];
+const swordImages = await Promise.all(swordImagePaths.map(async (source) => {
+  try {
+    return await loadImage(source);
+  } catch {
+    return null;
+  }
+}));
+const renderer = new Renderer(canvas, { heroImage, swordImages });
 const sound = new Sound();
 let previousTime = performance.now();
 let accumulator = 0;

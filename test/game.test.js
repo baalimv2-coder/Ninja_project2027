@@ -64,6 +64,8 @@ test('une frappe touche une cible proche une seule fois par animation', () => {
   });
   const initialHp = enemy.hp;
   step(game, { attack: true });
+  assert.equal(enemy.hp, initialHp);
+  for (let index = 0; index < 5; index += 1) step(game);
   assert.ok(enemy.hp < initialHp);
   const hpAfterHit = enemy.hp;
   for (let index = 0; index < 8; index += 1) step(game, { attack: true });

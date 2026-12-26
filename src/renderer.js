@@ -44,6 +44,12 @@ export const getRunPose = (player) => {
   };
 };
 
+export const getSwordFrameIndex = (height, progress) => {
+  const start = { high: 0, mid: 2, low: 4 }[height] ?? 2;
+  const segment = Math.max(0, Math.min(3, Math.floor(progress * 4)));
+  return start + segment;
+};
+
 export class Renderer {
   constructor(canvas, assets = {}) {
     this.canvas = canvas;
@@ -55,6 +61,7 @@ export class Renderer {
     this.idleTime = 0;
     this.locomotionBlend = 0;
     this.runningTime = 0;
+    this.attackBlend = 0;
   }
 
   handleEvents(events) {
@@ -115,6 +122,10 @@ export class Renderer {
       const maxChange = dt * 5;
       const difference = targetBlend - this.locomotionBlend;
       this.locomotionBlend += Math.max(-maxChange, Math.min(maxChange, difference));
+      const targetAttackBlend = player.attackTimer > 0 && this.hasSwordImages() ? 1 : 0;
+      const maxAttackChange = dt * 8;
+      const attackDifference = targetAttackBlend - this.attackBlend;
+      this.attackBlend += Math.max(-maxAttackChange, Math.min(maxAttackChange, attackDifference));
     }
     this.shake = Math.max(0, this.shake - dt * 45);
     this.flash = Math.max(0, this.flash - dt);
@@ -354,11 +365,17 @@ export class Renderer {
     context.fillText('SORTIE', centerX, exit.y - 18);
   }
 
+  hasSwordImages() {
+    const images = this.assets.swordImages;
+    return Array.isArray(images) && images.length === 8 && images.every((image) => image?.naturalWidth);
+  }
+
   drawBlendedPlayer(player, idleTime, idle) {
     const context = this.context;
     const hasHero = Boolean(this.assets.heroImage?.naturalWidth);
     const blend = hasHero ? this.locomotionBlend : 1;
     const blink = player.invulnerable > 0 && Math.floor(player.invulnerable * 14) % 2 === 0 ? 0.4 : 1;
+    const locomotionAlpha = 1 - this.attackBlend;
     const centerX = player.x + player.w / 2;
     const bottom = player.y + player.h;
 
@@ -370,17 +387,24 @@ export class Renderer {
     context.fill();
     context.restore();
 
-    if (hasHero && blend < 1) {
+    if (hasHero && blend < 1 && locomotionAlpha > 0) {
       context.save();
-      context.globalAlpha = (1 - blend) * blink;
+      context.globalAlpha = (1 - blend) * blink * locomotionAlpha;
       this.drawPlayer(player, idleTime, idle, false);
       context.restore();
     }
 
-    if (blend > 0) {
+    if (blend > 0 && locomotionAlpha > 0) {
       context.save();
-      context.globalAlpha = blend * blink;
+      context.globalAlpha = blend * blink * locomotionAlpha;
       this.drawPlayer(player, idleTime, idle, true);
+      context.restore();
+    }
+
+    if (this.attackBlend > 0) {
+      context.save();
+      context.globalAlpha = this.attackBlend * blink;
+      this.drawSwordAttack(player, centerX, bottom);
       context.restore();
     }
   }
@@ -504,6 +528,23 @@ export class Renderer {
       context.lineTo(pose.rightHand.x, pose.rightHand.y);
       context.stroke();
     }
+    context.restore();
+  }
+
+  drawSwordAttack(player, centerX, bottom) {
+    const context = this.context;
+    const progress = 1 - player.attackTimer / 0.26;
+    const frameIndex = getSwordFrameIndex(player.attackHeight, progress);
+    const image = this.assets.swordImages[frameIndex];
+    const size = 140;
+    const dx = centerX - size * 0.5;
+    const dy = bottom - size * (437 / 512);
+
+    context.save();
+    context.translate(centerX, bottom);
+    context.scale(player.facing, 1);
+    context.translate(-centerX, -bottom);
+    context.drawImage(image, dx, dy, size, size);
     context.restore();
   }
 

@@ -6,10 +6,11 @@ import { Script, runInNewContext } from 'node:vm';
 const html = readFileSync(new URL('../ninja-project.html', import.meta.url), 'utf8');
 const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 
-test('la version autonome intègre le style, le script et le sprite', () => {
+test('la version autonome intègre le style, le script et les neuf images', () => {
   assert.ok(script);
   assert.ok(html.includes('<style>'));
-  assert.ok(html.includes('data:image/png;base64,'));
+  assert.equal(html.match(/data:image\/png;base64,/g)?.length, 9);
+  assert.ok(!html.includes("'./assets/"));
   assert.ok(!html.includes('src="./src/'));
   assert.ok(!html.includes('href="./styles.css"'));
   assert.doesNotThrow(() => new Script(script));
