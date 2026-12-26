@@ -117,6 +117,8 @@ test('le fondu transitionne progressivement du portrait vers la course et invers
 
   game.player.vx = 200;
   renderer.render(game, 1 / 60, false);
+  assert.equal(renderer.locomotionBlend, 0);
+  for (let index = 0; index < 7; index += 1) renderer.render(game, 1 / 60, false);
   assert.ok(renderer.locomotionBlend > 0 && renderer.locomotionBlend < 1);
   assert.ok(alphas.includes(1 - renderer.locomotionBlend));
   assert.ok(alphas.includes(renderer.locomotionBlend));
@@ -130,4 +132,25 @@ test('le fondu transitionne progressivement du portrait vers la course et invers
   game.player.vx = 0;
   for (let index = 0; index < 30; index += 1) renderer.render(game, 1 / 60, false);
   assert.equal(renderer.locomotionBlend, 0);
+});
+
+test('le portrait reste actif pour les petits mouvements, les sauts et les attaques', () => {
+  const scenarios = [
+    { vx: 40, grounded: true, attackTimer: 0 },
+    { vx: 200, grounded: false, attackTimer: 0 },
+    { vx: 0, grounded: true, attackTimer: 0.2 }
+  ];
+
+  for (const scenario of scenarios) {
+    const context = createContext();
+    const heroImage = { naturalWidth: 341, naturalHeight: 512 };
+    const renderer = new Renderer({ getContext: () => context }, { heroImage });
+    const game = new Game(createLevel());
+    game.start();
+    Object.assign(game.player, scenario);
+
+    for (let index = 0; index < 30; index += 1) renderer.render(game, 1 / 60, false);
+    assert.equal(renderer.locomotionBlend, 0);
+    assert.equal(renderer.runningTime, 0);
+  }
 });

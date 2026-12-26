@@ -769,6 +769,7 @@ class Renderer {
     this.flash = 0;
     this.idleTime = 0;
     this.locomotionBlend = 0;
+    this.runningTime = 0;
   }
 
   handleEvents(events) {
@@ -815,7 +816,16 @@ class Renderer {
     const player = game.player;
     const idle = game.state === 'playing' && player.grounded && Math.abs(player.vx) < 12 && player.attackTimer <= 0;
     this.idleTime = idle ? this.idleTime + dt : 0;
-    const targetBlend = game.state === 'title' || idle ? 0 : 1;
+    const running = (game.state === 'playing' || game.state === 'paused')
+      && player.grounded
+      && Math.abs(player.vx) >= 80
+      && player.attackTimer <= 0;
+    if (game.state === 'playing') {
+      this.runningTime = running ? this.runningTime + dt : 0;
+    } else if (game.state !== 'paused') {
+      this.runningTime = 0;
+    }
+    const targetBlend = this.runningTime >= 0.12 ? 1 : 0;
     if (game.state !== 'paused') {
       const maxChange = dt * 5;
       const difference = targetBlend - this.locomotionBlend;

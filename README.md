@@ -9,7 +9,7 @@ Le projet utilise du code, des personnages, des décors, un niveau et des sons o
 - Affichage HD 1280 × 720 avec HTML5 Canvas et mise à l’échelle responsive.
 - Niveau original « Vallée des Lanternes » avec plateformes, ravins et caméra de suivi.
 - Héros issu d’un portrait original, avec idle procédural du buste et du foulard à pieds fixes.
-- Course vectorielle articulée avec alternance des jambes et des bras, reliée à l’idle par un fondu.
+- Course vectorielle articulée avec alternance des jambes et des bras, activée uniquement pendant une course au sol maintenue ; le portrait reste utilisé pour les petits mouvements, les sauts et les attaques.
 - Ennemis et décors dessinés vectoriellement par code.
 - Frappes hautes, moyennes et basses, shurikens, ennemis au corps à corps et à distance.
 - Vie, invulnérabilité temporaire, score, chronomètre, particules et effets sonores synthétisés.
@@ -66,7 +66,7 @@ npm run build:standalone
 
 `npm run build:standalone` régénère `ninja-project.html` après une modification des sources. `npm run check` vérifie également que ce fichier est à jour.
 
-Les tests automatisés couvrent le démarrage, les déplacements, la caméra, les sauts, les frappes, les shurikens, les dégâts, l’invulnérabilité, la pause, la victoire, les chutes, l’indépendance des données de niveau, le format du sprite, la déformation procédurale de l’idle, l’alternance de la course, la transition entre les deux rendus et le démarrage de la version autonome sans serveur.
+Les tests automatisés couvrent le démarrage, les déplacements, la caméra, les sauts, les frappes, les shurikens, les dégâts, l’invulnérabilité, la pause, la victoire, les chutes, l’indépendance des données de niveau, le format du sprite, la déformation procédurale de l’idle, l’alternance de la course, la transition entre les deux rendus, la conservation du portrait hors course maintenue et le démarrage de la version autonome sans serveur.
 
 ## Structure
 
