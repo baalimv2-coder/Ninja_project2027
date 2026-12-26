@@ -23,6 +23,27 @@ const formatTime = (seconds) => {
   return `${minutes}:${remainder}`;
 };
 
+export const getRunPose = (player) => {
+  const running = player.grounded && Math.abs(player.vx) >= 12;
+  const cycle = running ? Math.sin(player.runTime) : 0;
+  const stride = running ? cycle * 16 : player.grounded ? 0 : 5;
+  const leftLift = running ? Math.max(0, cycle) * 10 : !player.grounded ? 8 : 0;
+  const rightLift = running ? Math.max(0, -cycle) * 10 : !player.grounded ? 4 : 0;
+  const armSwing = running ? cycle * 14 : 0;
+  const handLift = running ? Math.abs(cycle) * 2 : 0;
+  return {
+    running,
+    leftFoot: { x: -10 + stride, y: -8 - leftLift },
+    rightFoot: { x: 10 - stride, y: -8 - rightLift },
+    leftKnee: { x: -6 + stride * 0.45, y: -20 - leftLift * 0.45 },
+    rightKnee: { x: 6 - stride * 0.45, y: -20 - rightLift * 0.45 },
+    leftElbow: { x: -18 - armSwing * 0.45, y: -44 },
+    rightElbow: { x: 18 + armSwing * 0.45, y: -44 },
+    leftHand: { x: -24 - armSwing, y: -34 - handLift },
+    rightHand: { x: 24 + armSwing, y: -36 - handLift }
+  };
+};
+
 export class Renderer {
   constructor(canvas, assets = {}) {
     this.canvas = canvas;
@@ -32,6 +53,7 @@ export class Renderer {
     this.shake = 0;
     this.flash = 0;
     this.idleTime = 0;
+    this.locomotionBlend = 0;
   }
 
   handleEvents(events) {
@@ -78,6 +100,12 @@ export class Renderer {
     const player = game.player;
     const idle = game.state === 'playing' && player.grounded && Math.abs(player.vx) < 12 && player.attackTimer <= 0;
     this.idleTime = idle ? this.idleTime + dt : 0;
+    const targetBlend = game.state === 'title' || idle ? 0 : 1;
+    if (game.state !== 'paused') {
+      const maxChange = dt * 5;
+      const difference = targetBlend - this.locomotionBlend;
+      this.locomotionBlend += Math.max(-maxChange, Math.min(maxChange, difference));
+    }
     this.shake = Math.max(0, this.shake - dt * 45);
     this.flash = Math.max(0, this.flash - dt);
 
@@ -103,7 +131,7 @@ export class Renderer {
     for (const enemy of game.enemies) {
       if (!enemy.dead || enemy.deathTimer > 0) this.drawEnemy(enemy, game.camera.x);
     }
-    this.drawPlayer(player, this.idleTime, idle);
+    this.drawBlendedPlayer(player, this.idleTime, idle);
     this.drawParticles();
     context.restore();
 
@@ -316,16 +344,43 @@ export class Renderer {
     context.fillText('SORTIE', centerX, exit.y - 18);
   }
 
-  drawPlayer(player, idleTime = 0, idle = false) {
+  drawBlendedPlayer(player, idleTime, idle) {
     const context = this.context;
+    const hasHero = Boolean(this.assets.heroImage?.naturalWidth);
+    const blend = hasHero ? this.locomotionBlend : 1;
+    const blink = player.invulnerable > 0 && Math.floor(player.invulnerable * 14) % 2 === 0 ? 0.4 : 1;
     const centerX = player.x + player.w / 2;
     const bottom = player.y + player.h;
+
+    context.save();
+    context.globalAlpha = blink;
     context.fillStyle = '#00000045';
     context.beginPath();
     context.ellipse(centerX, bottom + 5, player.grounded ? 28 : 18, 7, 0, 0, TAU);
     context.fill();
+    context.restore();
 
-    if (this.assets.heroImage?.naturalWidth) {
+    if (hasHero && blend < 1) {
+      context.save();
+      context.globalAlpha = (1 - blend) * blink;
+      this.drawPlayer(player, idleTime, idle, false);
+      context.restore();
+    }
+
+    if (blend > 0) {
+      context.save();
+      context.globalAlpha = blend * blink;
+      this.drawPlayer(player, idleTime, idle, true);
+      context.restore();
+    }
+  }
+
+  drawPlayer(player, idleTime = 0, idle = false, forceVector = false) {
+    const context = this.context;
+    const centerX = player.x + player.w / 2;
+    const bottom = player.y + player.h;
+
+    if (!forceVector && this.assets.heroImage?.naturalWidth) {
       this.drawHeroPlayer(player, idleTime, idle, centerX, bottom);
       return;
     }
@@ -333,25 +388,27 @@ export class Renderer {
     context.save();
     context.translate(centerX, bottom);
     context.scale(player.facing, 1);
-    if (player.invulnerable > 0 && Math.floor(player.invulnerable * 14) % 2 === 0) context.globalAlpha = 0.4;
 
-    const stride = player.grounded ? Math.sin(player.runTime) * 11 : 5;
+    const pose = getRunPose(player);
     context.strokeStyle = '#101a2a';
     context.lineWidth = 12;
     context.lineCap = 'round';
+    context.lineJoin = 'round';
     context.beginPath();
     context.moveTo(-8, -30);
-    context.lineTo(-10 + stride, -8);
+    context.lineTo(pose.leftKnee.x, pose.leftKnee.y);
+    context.lineTo(pose.leftFoot.x, pose.leftFoot.y);
     context.moveTo(8, -30);
-    context.lineTo(10 - stride, -8);
+    context.lineTo(pose.rightKnee.x, pose.rightKnee.y);
+    context.lineTo(pose.rightFoot.x, pose.rightFoot.y);
     context.stroke();
     context.strokeStyle = '#8ff5df';
     context.lineWidth = 4;
     context.beginPath();
-    context.moveTo(-18 + stride, -5);
-    context.lineTo(-3 + stride, -5);
-    context.moveTo(3 - stride, -5);
-    context.lineTo(18 - stride, -5);
+    context.moveTo(pose.leftFoot.x - 8, pose.leftFoot.y + 3);
+    context.lineTo(pose.leftFoot.x + 5, pose.leftFoot.y + 3);
+    context.moveTo(pose.rightFoot.x - 5, pose.rightFoot.y + 3);
+    context.lineTo(pose.rightFoot.x + 8, pose.rightFoot.y + 3);
     context.stroke();
 
     context.fillStyle = '#e56b5d';
@@ -426,11 +483,15 @@ export class Renderer {
     } else {
       context.strokeStyle = '#173c4b';
       context.lineWidth = 10;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
       context.beginPath();
       context.moveTo(-12, -55);
-      context.lineTo(-25, -34);
+      context.lineTo(pose.leftElbow.x, pose.leftElbow.y);
+      context.lineTo(pose.leftHand.x, pose.leftHand.y);
       context.moveTo(12, -55);
-      context.lineTo(24, -38);
+      context.lineTo(pose.rightElbow.x, pose.rightElbow.y);
+      context.lineTo(pose.rightHand.x, pose.rightHand.y);
       context.stroke();
     }
     context.restore();
@@ -455,7 +516,6 @@ export class Renderer {
     context.rotate(lean);
     context.scale(player.facing, 1);
     context.translate(-centerX, -bottom);
-    if (player.invulnerable > 0 && Math.floor(player.invulnerable * 14) % 2 === 0) context.globalAlpha = 0.4;
 
     if (idle) {
       const slices = 32;

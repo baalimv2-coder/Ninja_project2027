@@ -9,6 +9,7 @@ Le projet utilise du code, des personnages, des décors, un niveau et des sons o
 - Affichage HD 1280 × 720 avec HTML5 Canvas et mise à l’échelle responsive.
 - Niveau original « Vallée des Lanternes » avec plateformes, ravins et caméra de suivi.
 - Héros issu d’un portrait original, avec idle procédural du buste et du foulard à pieds fixes.
+- Course vectorielle articulée avec alternance des jambes et des bras, reliée à l’idle par un fondu.
 - Ennemis et décors dessinés vectoriellement par code.
 - Frappes hautes, moyennes et basses, shurikens, ennemis au corps à corps et à distance.
 - Vie, invulnérabilité temporaire, score, chronomètre, particules et effets sonores synthétisés.
@@ -65,7 +66,7 @@ npm run build:standalone
 
 `npm run build:standalone` régénère `ninja-project.html` après une modification des sources. `npm run check` vérifie également que ce fichier est à jour.
 
-Les tests automatisés couvrent le démarrage, les déplacements, la caméra, les sauts, les frappes, les shurikens, les dégâts, l’invulnérabilité, la pause, la victoire, les chutes, l’indépendance des données de niveau, le format du sprite, la déformation procédurale de l’idle et le démarrage de la version autonome sans serveur.
+Les tests automatisés couvrent le démarrage, les déplacements, la caméra, les sauts, les frappes, les shurikens, les dégâts, l’invulnérabilité, la pause, la victoire, les chutes, l’indépendance des données de niveau, le format du sprite, la déformation procédurale de l’idle, l’alternance de la course, la transition entre les deux rendus et le démarrage de la version autonome sans serveur.
 
 ## Structure
 
@@ -73,7 +74,7 @@ Les tests automatisés couvrent le démarrage, les déplacements, la caméra, le
 - `scripts/build-standalone.js` : générateur de la version autonome, sans dépendance.
 - `src/game.js` : simulation, physique, combats et état de la partie.
 - `src/levels.js` : données du niveau original.
-- `src/renderer.js` : rendu Canvas, sprite du héros, animation procédurale, décors, HUD et particules.
+- `src/renderer.js` : rendu Canvas, sprite du héros, idle et course procéduraux, transition, décors, HUD et particules.
 - `assets/hero-idle.png` : sprite transparent recadré du héros.
 - `assets/hero-reference.jpg` : portrait validé conservé comme référence artistique.
 - `src/input.js` : commandes clavier.
@@ -86,4 +87,4 @@ Les tests automatisés couvrent le démarrage, les déplacements, la caméra, le
 
 ## Limites actuelles
 
-Ce prototype contient un seul niveau et ne propose ni sauvegarde, ni manette, ni version mobile tactile. Les animations du héros sont temporairement procédurales à partir d’un portrait unique ; des sprites dédiés devront remplacer cette approximation pour la course et les attaques. Ces éléments pourront faire l’objet d’itérations ultérieures.
+Ce prototype contient un seul niveau et ne propose ni sauvegarde, ni manette, ni version mobile tactile. L’idle utilise le portrait, tandis que la course utilise temporairement un rendu vectoriel moins fidèle au portrait afin de garantir une alternance lisible des membres. Des sprites dédiés seront nécessaires pour unifier durablement les deux rendus. Ces éléments pourront faire l’objet d’itérations ultérieures.

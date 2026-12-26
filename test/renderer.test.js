@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Game } from '../src/game.js';
 import { createLevel } from '../src/levels.js';
-import { Renderer } from '../src/renderer.js';
+import { getRunPose, Renderer } from '../src/renderer.js';
 
-const createContext = (drawImage = () => {}) => {
+const createContext = (drawImage = () => {}, onAlpha = () => {}) => {
   const gradient = { addColorStop() {} };
   const target = {
     createLinearGradient: () => gradient,
@@ -19,6 +19,7 @@ const createContext = (drawImage = () => {}) => {
       return object[property];
     },
     set(object, property, value) {
+      if (property === 'globalAlpha') onAlpha(value);
       object[property] = value;
       return true;
     }
@@ -81,4 +82,52 @@ test('le sprite principal est un PNG RGBA aux dimensions attendues', () => {
   assert.equal(data.readUInt32BE(16), 341);
   assert.equal(data.readUInt32BE(20), 512);
   assert.equal(data[25], 6);
+});
+
+test('la course alterne les jambes et les bras en opposition', () => {
+  const first = getRunPose({ grounded: true, vx: 200, runTime: Math.PI / 2 });
+  const second = getRunPose({ grounded: true, vx: 200, runTime: Math.PI * 1.5 });
+
+  assert.ok(first.leftFoot.x > first.rightFoot.x);
+  assert.ok(second.leftFoot.x < second.rightFoot.x);
+  assert.ok(first.leftHand.x < -12 && first.rightHand.x > 12);
+  assert.ok(second.leftHand.x > -12 && second.rightHand.x < 12);
+
+  const idle = getRunPose({ grounded: true, vx: 0, runTime: Math.PI / 2 });
+  assert.equal(idle.leftFoot.x, -10);
+  assert.equal(idle.rightFoot.x, 10);
+  assert.equal(idle.leftHand.x, -24);
+  assert.equal(idle.rightHand.x, 24);
+});
+
+test('le fondu transitionne progressivement du portrait vers la course et inversement', () => {
+  const calls = [];
+  const alphas = [];
+  const context = createContext((...args) => calls.push(args), (value) => alphas.push(value));
+  const heroImage = { naturalWidth: 341, naturalHeight: 512 };
+  const renderer = new Renderer({ getContext: () => context }, { heroImage });
+  const game = new Game(createLevel());
+  game.start();
+  game.player.grounded = true;
+  game.player.vx = 0;
+
+  renderer.render(game, 1 / 60, false);
+  assert.equal(renderer.locomotionBlend, 0);
+  assert.equal(calls.length, 32);
+
+  game.player.vx = 200;
+  renderer.render(game, 1 / 60, false);
+  assert.ok(renderer.locomotionBlend > 0 && renderer.locomotionBlend < 1);
+  assert.ok(alphas.includes(1 - renderer.locomotionBlend));
+  assert.ok(alphas.includes(renderer.locomotionBlend));
+
+  for (let index = 0; index < 30; index += 1) renderer.render(game, 1 / 60, false);
+  assert.equal(renderer.locomotionBlend, 1);
+  calls.length = 0;
+  renderer.render(game, 1 / 60, false);
+  assert.equal(calls.length, 0);
+
+  game.player.vx = 0;
+  for (let index = 0; index < 30; index += 1) renderer.render(game, 1 / 60, false);
+  assert.equal(renderer.locomotionBlend, 0);
 });
