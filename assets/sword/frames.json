@@ -1,0 +1,52 @@
+{
+  "canvas": [
+    512,
+    512
+  ],
+  "anchor": {
+    "x": 0.5,
+    "y": 0.853515625
+  },
+  "frames": [
+    {
+      "file": "attack-1.png",
+      "sourceLine": 684,
+      "offsetY": 27
+    },
+    {
+      "file": "attack-2.png",
+      "sourceLine": 684,
+      "offsetY": 27
+    },
+    {
+      "file": "attack-3.png",
+      "sourceLine": 684,
+      "offsetY": 27
+    },
+    {
+      "file": "attack-4.png",
+      "sourceLine": 684,
+      "offsetY": 27
+    },
+    {
+      "file": "attack-5.png",
+      "sourceLine": 684.5,
+      "offsetY": 26
+    },
+    {
+      "file": "attack-6.png",
+      "sourceLine": 684.5,
+      "offsetY": 26
+    },
+    {
+      "file": "attack-7.png",
+      "sourceLine": 684.5,
+      "offsetY": 26
+    },
+    {
+      "file": "attack-8.png",
+      "sourceLine": 684.5,
+      "offsetY": 26
+    }
+  ]
+}

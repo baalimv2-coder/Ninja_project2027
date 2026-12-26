@@ -1,0 +1,14 @@
+{
+  "name": "ninja-project",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prototype original de jeu d’action et de plateforme 2D dans le navigateur",
+  "scripts": {
+    "dev": "node src/server.js",
+    "start": "node src/server.js",
+    "build:standalone": "node scripts/build-standalone.js",
+    "test": "node --test",
+    "check": "node --check src/audio.js && node --check src/game.js && node --check src/input.js && node --check src/levels.js && node --check src/main.js && node --check src/renderer.js && node --check src/server.js && node --check scripts/build-standalone.js && node scripts/build-standalone.js --check"
+  }
+}
